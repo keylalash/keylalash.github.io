@@ -53,4 +53,4 @@ async function enablePush(){try{if(!isSecureContext||!('PushManager'in window)||
 async function disablePush(){try{let reg=await navigator.serviceWorker.getRegistration(),sub=await reg?.pushManager.getSubscription();if(sub){let u=(await sb.auth.getUser()).data.user,r=await sb.from('kl_push_subscriptions').delete().eq('endpoint',sub.endpoint).eq('user_id',u.id);if(r.error)throw r.error;await sub.unsubscribe()}alert('Notificações desativadas neste aparelho.')}catch(e){alert(e.message)}}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});boot();
 
-</script></html>
+</script></html> 
