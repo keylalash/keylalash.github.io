@@ -536,6 +536,8 @@ body.lux-pronto .service.lux-visivel:hover {transform:translateY(-6px) scale(1.0
 /* Logo integrada ao fundo: sem caixa, com brilho dourado suave */
 .hero-logo{filter:drop-shadow(0 0 22px rgba(212,175,55,.28)) drop-shadow(0 2px 6px rgba(0,0,0,.5))}
 .logo img{filter:drop-shadow(0 0 8px rgba(212,175,55,.3))}
+
+#bookingForm .booking-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#bookingForm .booking-group{margin-top:12px}#bookingForm .chips{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:7px}#bookingForm .chip{padding:10px 12px}#bookingForm .slots{grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:8px}#bookingForm .slot{width:100%;height:58px;font-size:16px}#bookingForm #sub{width:100%;margin-top:12px;border-radius:12px}#bookingForm .warm:empty{display:none}#bookingForm .warm{margin:12px 0;font:400 14px var(--sans)}#bookingForm .booking-note{margin-top:8px}@media(max-width:520px){#bookingForm .booking-fields{grid-template-columns:1fr;gap:0}#bookingForm .chips{grid-template-columns:1fr}}
 </style>
 </head>
 
@@ -633,41 +635,15 @@ body.lux-pronto .service.lux-visivel:hover {transform:translateY(-6px) scale(1.0
         </ul>
 
         <form id="bookingForm" novalidate>
-            <div class="prog" id="prog" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div class="booking-fields">
+                <div><label for="name">Nome</label><input id="name" type="text" placeholder="Seu nome" minlength="2" maxlength="100" autocomplete="given-name" required></div>
+                <div><label for="phone">WhatsApp</label><input id="phone" type="tel" placeholder="(85) 99999-0000" autocomplete="tel" inputmode="tel" required></div>
+            </div>
+            <div class="booking-group"><label>Procedimentos</label><div class="tabs" id="chipTabs" role="tablist"></div><div class="chips" id="chips"></div><div class="cart-box" id="cartBox"></div></div>
+            <div class="booking-group"><label for="date">Data</label><input type="date" id="date" required><label id="timeLabel">Horários disponíveis</label><input type="hidden" id="time"><div class="slots" id="slots" role="group" aria-labelledby="timeLabel"></div></div>
+            <p class="booking-note">Sinal de <strong>R$ 30,00</strong>, descontado do valor final. Combine o pagamento pelo WhatsApp.</p>
             <p class="warm" id="warm" role="status" aria-live="polite"></p>
-
-            <div class="step on" data-s="1">
-                <label for="name">Como podemos te chamar?</label>
-                <input type="text" id="name" placeholder="Seu nome" minlength="2" maxlength="100" autocomplete="given-name">
-            </div>
-
-            <div class="step" data-s="2">
-                <label>O que vai te deixar ainda mais radiante?</label>
-                <div class="tabs" id="chipTabs" role="tablist"></div>
-                <div class="chips" id="chips"></div>
-                <div class="cart-box" id="cartBox"></div>
-            </div>
-
-            <div class="step" data-s="3">
-                <label for="date">Qual dia fica melhor para você?</label>
-                <input type="date" id="date">
-                <label id="timeLabel">Horário</label>
-                <input type="hidden" id="time">
-                <div class="slots" id="slots" role="group" aria-labelledby="timeLabel"></div>
-            </div>
-
-            <div class="step" data-s="4">
-                <label for="phone">Seu WhatsApp</label>
-                <input type="tel" id="phone" placeholder="(00) 00000-0000" autocomplete="tel" inputmode="tel">
-                <div class="resumo" id="resumo"></div>
-                <p class="booking-note">A confirmação é feita com sinal de <strong>R$ 30,00</strong>, descontado do valor final. Continue pelo WhatsApp após solicitar seu horário.</p>
-            </div>
-
-            <div class="nav-row">
-                <button type="button" class="ghost" id="bk" hidden>Voltar</button>
-                <button type="button" class="button shine" id="nx">Continuar</button>
-                <button type="submit" class="button shine" id="sub" hidden>Confirmar meu horário</button>
-            </div>
+            <button type="submit" class="button shine" id="sub">Confirmar agendamento</button>
             <a class="wa-fallback button" id="waFallback" href="#" rel="noopener" hidden>Continuar no WhatsApp</a>
         </form>
 
@@ -811,8 +787,8 @@ function alternar(nome) {
         // Combo substitui tudo; serviço avulso substitui combo e o item da mesma categoria.
         cart = s.categoria === "Combos" ? [] : cart.filter(x => x.categoria !== s.categoria && x.categoria !== "Combos");
         cart.push(s);
-        if (passo === 2) {
-            falar(ELOGIOS[Math.floor(Math.random() * ELOGIOS.length)]);
+        if (naReserva) {
+            falar("");
             assistenteDizer(`${nome1() ? nome1() + ", " : ""}que escolha linda! Seu momento de cuidado está tomando forma. 💖`);
         }
     }
@@ -847,29 +823,16 @@ function validar(p) {
     if (p === 1 && $("name").value.trim().length < 2) return "Conta pra gente o seu nome. Queremos te receber com carinho.";
     if (p === 2 && !cart.length) return "Escolha pelo menos um serviço. Todos eles vão realçar a sua beleza.";
     if (p === 3) {
-        if (!dateInput.value) return "Escolha o dia que fica melhor para você.";
+        if (!dateInput.value || dateInput.value < amanhaLocal()) return "Escolha uma data futura.";
         if (!$("time").value) return "Escolha um horário. Todos são reservados só para você.";
     }
     if (p === 4) { const t = $("phone").value.replace(/\D/g, ""); if (!/^[1-9][0-9]{10}$/.test(t)) return "Digite o WhatsApp com DDD e 9 dígitos (ex.: 85 99999-0000)."; }
     return "";
 }
-function resumo() {
-    const d = dateInput.value ? new Date(dateInput.value + "T12:00:00").toLocaleDateString("pt-BR", {weekday:"long", day:"2-digit", month:"long"}) : "";
-    $("resumo").innerHTML = cart.map(i => `${esc(i.nome)} \u2014 ${dinheiro(i.preco)}`).join("<br>") + `<br><strong style="color:var(--gold-light)">Total ${dinheiro(total())}</strong><br>${esc(d)} às ${esc($("time").value)}`;
-}
 function mostrar(p, rolar) {
     passo = p;
-    document.querySelectorAll(".step").forEach(s => s.classList.toggle("on", +s.dataset.s === p));
-    [...$("prog").children].forEach((x, k) => x.classList.toggle("on", k < p));
-    $("bk").hidden = p === 1; $("nx").hidden = p === 4; $("sub").hidden = p !== 4;
-    if (p === 4) resumo();
-    falar(textoPasso(p));
-    if (naReserva) mensagemEtapaAssistente(p);
     if (rolar) $("bookingForm").scrollIntoView({behavior: reduzir ? "auto" : "smooth", block: "start"});
 }
-$("nx").addEventListener("click", () => { const m = validar(passo); if (m) return falar(m, true); mostrar(passo + 1, true); });
-$("bk").addEventListener("click", () => mostrar(passo - 1, true));
-$("cartBar").querySelector("a").addEventListener("click", () => { for (let p = 1; p <= 3; p++) { if (validar(p)) return mostrar(p); } mostrar(4); });
 $("phone").addEventListener("input", e => {
     const d = e.target.value.replace(/\D/g, "").slice(0, 11), c = d.length > 10 ? 7 : 6;
     e.target.value = d.length > 6 ? `(${d.slice(0, 2)}) ${d.slice(2, c)}-${d.slice(c)}` : d.length > 2 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : d;
@@ -894,7 +857,7 @@ async function indisponiveis(dia) {
 }
 async function carregarHorarios() {
     const data = dateInput.value;
-    ocupados = [...HORARIOS]; diaFechado = false;
+    ocupados = [...HORARIOS]; diaFechado = false; renderSlots();
     if (!data) { $("time").value = ""; renderSlots(); return; }
     try {
         if (banco) {
@@ -909,7 +872,7 @@ async function carregarHorarios() {
 dateInput.addEventListener("change", () => {
     $("time").value = ""; renderSlots(); carregarHorarios();
     if (dateInput.value) {
-        falar(`Ótima escolha de dia, ${nome1()}! Agora escolha o horário que mais combina com você.`);
+        falar("");
         assistenteDizer("Uma pausa só sua faz bem! 🌸 Vamos achar seu melhor horário?");
     }
 });
@@ -923,7 +886,7 @@ document.addEventListener("click", e => {
     const s = e.target.closest(".slot"); if (s && !s.disabled) {
         $("time").value = s.dataset.hora; renderSlots();
         assistenteDizer("Tudo combinando! ✨ Seu momento especial está quase marcado.");
-        return falar("Horário perfeito! Vai ficar guardado só para você. 💛");
+        return falar("");
     }
     const d = e.target.closest("#carDots button"); if (d) ir(+d.dataset.d);
 });
@@ -1090,7 +1053,7 @@ async function carregarConfig() {
 }
 async function carregarServicos() {
     const {data, error} = await banco.from("kl_services").select("*").eq("active", true).order("sort");
-    if (error || !data || !data.length) return;
+    if (error || !data) return;
     CAT = data.map(r => ({nome:r.name, categoria:r.category, preco:+r.price, antigo:r.old_price == null ? null : +r.old_price, desc:r.description || ""}));
     cart = cart.map(c => CAT.find(s => s.nome === c.nome)).filter(Boolean);
     renderServicos();
@@ -1120,9 +1083,9 @@ function reiniciarReservaDepoisDoWhatsApp() {
     diaFechado = false;
     $("time").value = "";
     dateInput.min = amanhaLocal();
-    $("resumo").textContent = "";
     $("sub").disabled = false;
-    $("sub").textContent = "Confirmar meu horário";
+    $("sub").hidden = false;
+    $("sub").textContent = "Confirmar agendamento";
     const link = $("waFallback");
     link.hidden = true;
     link.removeAttribute("href");
@@ -1141,8 +1104,7 @@ document.addEventListener("visibilitychange", () => {
 /* ===== Envio ===== */
 $("bookingForm").addEventListener("submit", async ev => {
     ev.preventDefault();
-    if (passo < 4) { $("nx").click(); return; }
-    for (let p = 1; p <= 4; p++) { const m = validar(p); if (m) { mostrar(p); falar(m, true); return; } }
+    for (let p = 1; p <= 4; p++) { const m = validar(p); if (m) { mostrar(p); falar(m, true); $("warm").scrollIntoView({block:"nearest"}); return; } }
     if (!banco) { falar("Não conseguimos conectar agora. Chame a Keyla no WhatsApp para reservar.", true); return; }
     const botao = $("sub"), n = nome1(), telefone = $("phone").value;
     if (botao.disabled) return;
@@ -1185,7 +1147,7 @@ $("bookingForm").addEventListener("submit", async ev => {
         console.error("Erro ao enviar:", e);
         falar("Não foi possível enviar agora. Tente novamente ou chame no WhatsApp.", true);
     }
-    if (!enviado) { botao.disabled = false; botao.textContent = "Confirmar meu horário"; }
+    if (!enviado) { botao.disabled = false; botao.hidden = false; botao.textContent = "Confirmar agendamento"; }
 });
 
 /* ===== Atendente interativa: mensagens reais por etapa (sem chatbot/IA) ===== */
